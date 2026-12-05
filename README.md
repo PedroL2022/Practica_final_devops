@@ -1,56 +1,120 @@
-# Plantilla DevOps — Electiva 1 (ITLA 2026-C-3)
+# Proyecto Final DevOps — Lista de tareas con pipeline CI/CD completo
 
-Aplicación web mínima (lista de tareas) con todo lo necesario para practicar un pipeline **CI/CD** sin cuentas pagas ni Azure:
+![CI/CD](https://github.com/PedroL2022/Practica_final_devops/actions/workflows/ci.yml/badge.svg)
 
-| Pieza | Archivo | Para qué sirve |
-|---|---|---|
-| App Node.js/Express | `src/app.js`, `src/server.js` | API de tareas + `/health` y `/metrics` |
-| Frontend estático | `public/index.html` | Se publica en GitHub Pages |
-| Pruebas automatizadas | `tests/app.test.js` | Jest + Supertest con cobertura |
-| Contenedor | `Dockerfile` | Imagen de producción con *healthcheck* |
-| Pipeline | `.github/workflows/ci.yml` | Lint → pruebas → build Docker → deploy a Pages |
+Proyecto final de **Electiva I: Introducción a DevOps** (ITLA). Es una aplicación web de lista de tareas con un pipeline DevOps completo: control de versiones, integración y entrega continua, contenedores, pruebas automatizadas, análisis estático y monitoreo con alertas. Todo con herramientas gratuitas.
 
-## Requisitos (gratis)
-- Cuenta de **GitHub** (usa un repositorio **público**: GitHub Actions es gratuito).
-- **Git** y **Node.js 20+**. Opcional para probar el contenedor en tu PC: **Docker Desktop**.
+**Integrante:** Pedro Julio Lantigua Martinez 2025-2022
+**Profesor:** Michael Grullón
+**Repositorio:** https://github.com/PedroL2022/Practica_final_devops
+**Frontend estático (GitHub Pages):** https://pedrol2022.github.io/Practica_final_devops/
+**Imagen Docker:** `ghcr.io/pedrol2022/practica_final_devops:latest`
 
-## Ejecutar en tu computadora
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [Guía de instalación](docs/guia-instalacion.md) | Cómo ejecutar la app en local, con Docker y con monitoreo |
+| [Documentación del pipeline](docs/pipeline.md) | Cada etapa del CI/CD, sus permisos y cómo leer los resultados |
+| [Manual de operaciones](docs/manual-operaciones.md) | Despliegue, monitoreo, alertas, respaldo, reversión y solución de problemas |
+
+## Tecnologías
+
+| Área | Herramienta |
+|---|---|
+| Frontend | HTML, CSS y JavaScript (`public/index.html`) |
+| Backend | Node.js 20 + Express |
+| Base de datos | SQLite (`better-sqlite3`) |
+| Pruebas | Jest + Supertest (unitarias e integración) |
+| Análisis estático | ESLint 9 + `npm audit` |
+| Contenedores | Docker (imagen `node:20-slim`) y Docker Compose |
+| CI/CD | GitHub Actions |
+| Registro de imágenes | GitHub Container Registry (`ghcr.io`) |
+| Monitoreo | Logs JSON + Prometheus con reglas de alerta |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  U[Usuario] -->|HTTP :3000| A[App Node/Express]
+  A --> D[(SQLite<br/>volumen /app/data)]
+  P[Prometheus :9090] -->|scrape /metrics/prometheus cada 5 s| A
+  P --> R[Reglas de alerta<br/>AppCaida / ErroresDelServidor]
+```
+
+## Estructura del repositorio
+
+```
+.
+├── .github/workflows/ci.yml   # Pipeline CI/CD
+├── monitoring/
+│   ├── prometheus.yml         # Configuración de Prometheus
+│   └── alerts.yml             # Reglas de alerta
+├── public/index.html          # Frontend
+├── src/
+│   ├── app.js                 # API, métricas y manejo de errores
+│   ├── db.js                  # Acceso a SQLite
+│   └── server.js              # Arranque del servidor
+├── tests/app.test.js          # Pruebas unitarias y de integración
+├── docs/                      # Documentación
+├── Dockerfile
+├── docker-compose.yml         # App + Prometheus
+├── eslint.config.js
+└── package.json
+```
+
+## Inicio rápido
+
 ```bash
 npm install
-npm test          # pruebas + cobertura
+npm test          # 14 pruebas + cobertura
 npm start         # http://localhost:3000
 ```
-Endpoints: `GET /health`, `GET /metrics`, `GET/POST /api/tareas`, `PATCH /api/tareas/:id`.
 
-Con Docker:
+Con Docker y monitoreo:
+
 ```bash
-docker build -t tareas-devops .
-docker run -p 3000:3000 tareas-devops
+docker compose up --build
 ```
 
-## Subirlo a GitHub y activar el pipeline
-1. Crea un repositorio **público** vacío en GitHub (sin README).
-2. En la carpeta de la plantilla:
-   ```bash
-   git init
-   git add .
-   git commit -m "Plantilla inicial"
-   git branch -M main
-   git remote add origin https://github.com/TU_USUARIO/TU_REPO.git
-   git push -u origin main
-   ```
-3. En GitHub: **Settings → Pages → Source: GitHub Actions**.
-4. Abre la pestaña **Actions**: verás el workflow *CI/CD* ejecutándose. Cuando termine, la URL de tu página aparece en el job *Despliegue a GitHub Pages*.
+Más detalle en la [guía de instalación](docs/guia-instalacion.md).
 
-## Práctica 3 — qué debes agregar
-- Al menos **2 pruebas nuevas** (por ejemplo: borrar tareas, validar títulos largos).
-- Una funcionalidad nueva pequeña con su prueba (ej. `DELETE /api/tareas/:id`).
-- Provocar a propósito una prueba fallida, mostrar que el pipeline se pone en **rojo**, corregirla y mostrarlo en **verde**.
-- Completar este README con la explicación de cada etapa del pipeline.
+## API
 
-## Proyecto Final — cómo extenderla
-- Persistencia con **SQLite** (o MongoDB) en lugar del arreglo en memoria.
-- Publicar la imagen en **GitHub Container Registry** (`ghcr.io`) desde el pipeline.
-- Análisis estático real (ESLint) y umbral de cobertura mínima.
-- Monitoreo: usar `/metrics` y los logs JSON; definir al menos una **alerta** (ej. errores > 0).
-- Documentar: guía de instalación, manual de operaciones y lecciones aprendidas.
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/health` | Estado de la aplicación |
+| GET | `/metrics` | Métricas en JSON |
+| GET | `/metrics/prometheus` | Métricas en formato Prometheus |
+| GET | `/api/tareas` | Lista las tareas |
+| POST | `/api/tareas` | Crea una tarea. Body: `{"titulo": "..."}` (máx. 100 caracteres) |
+| PATCH | `/api/tareas/:id` | Alterna el estado completada |
+| DELETE | `/api/tareas/:id` | Elimina una tarea (204) |
+| GET | `/simular-error` | Provoca un error 500. Solo existe con `SIMULAR_ERRORES=true` |
+
+## Variables de entorno
+
+| Variable | Valor por defecto | Descripción |
+|---|---|---|
+| `PORT` | `3000` | Puerto del servidor |
+| `DB_FILE` | `./data/tareas.db` (`/app/data/tareas.db` en Docker) | Ruta del archivo SQLite |
+| `SIMULAR_ERRORES` | _(vacía)_ | Con `true`, habilita `/simular-error` para demostrar alertas |
+
+## Pruebas y calidad
+
+- **14 pruebas** automatizadas: pruebas de API con base de datos en memoria y pruebas de integración con SQLite en archivo (persistencia al reiniciar y flujo completo).
+- **Cobertura mínima exigida** por el pipeline: 85 % en sentencias, funciones y líneas, y 65 % en ramas. El pipeline falla si baja.
+- **ESLint** con reglas `recommended`, `eqeqeq`, `no-var` y `prefer-const`.
+- **`npm audit --omit=dev`** falla el pipeline ante vulnerabilidades altas en dependencias de producción.
+
+## Pipeline en una línea
+
+Cada push o Pull Request a `main` ejecuta lint, auditoría, pruebas con cobertura, validación del monitoreo, construcción de la imagen y prueba de humo del contenedor. En `main` además se publica la imagen en `ghcr.io` y se despliega el frontend en GitHub Pages. Detalle en [docs/pipeline.md](docs/pipeline.md).
+
+## Flujo de trabajo del equipo
+
+Se trabaja con ramas `feat/...` y Pull Requests hacia `main`. Un PR solo se fusiona cuando el check **Build y pruebas** está en verde.
+
+## Evidencias
+
+Las capturas del pipeline, de la imagen publicada y de las alertas están en [`docs/evidencias/`](docs/evidencias/).
