@@ -1,4 +1,4 @@
-# Pipeline CI/CD: se ejecuta en cada push y pull request.
+# Pipeline CI/CD: se ejecuta en cada push y pull request hacia main.
 name: CI/CD
 
 on:
@@ -9,10 +9,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
+  # 1) Integración continua: análisis estático, seguridad, pruebas e imagen de prueba
   build-test:
     name: Build y pruebas
     runs-on: ubuntu-latest
@@ -21,19 +20,73 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
-      - name: Revisión estática
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Análisis estático (ESLint)
         run: npm run lint
-      - name: Pruebas con cobertura
+      - name: Auditoría de dependencias de producción
+        run: npm run audit:prod
+      - name: Pruebas con cobertura mínima
         run: npm test
+      - name: Guardar reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: coverage/
       - name: Construir imagen Docker
-        run: docker build -t plantilla-devops-itla:${{ github.sha }} .
+        run: docker build -t app-local:${{ github.sha }} .
+      - name: Prueba de humo del contenedor
+        run: |
+          docker run -d --name app -p 3000:3000 app-local:${{ github.sha }}
+          for i in $(seq 1 15); do
+            curl -fs http://localhost:3000/health && exit 0
+            sleep 2
+          done
+          docker logs app
+          exit 1
 
+  # 2) Entrega continua: publica la imagen en GitHub Container Registry (solo en main)
+  publish-image:
+    name: Publicar imagen en ghcr.io
+    needs: build-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  # 3) Despliegue del frontend estático a GitHub Pages
   deploy-pages:
     name: Despliegue a GitHub Pages
     needs: build-test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
