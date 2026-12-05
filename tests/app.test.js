@@ -55,6 +55,31 @@ describe('API de tareas', () => {
     expect(r.status).toBe(404);
   });
 
+  test('GET /metrics/prometheus expone métricas en formato Prometheus', async () => {
+    await request(app).post('/api/tareas').send({ titulo: 'Medir' });
+    const r = await request(app).get('/metrics/prometheus');
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toMatch(/text\/plain/);
+    expect(r.text).toMatch(/app_tareas 1/);
+    expect(r.text).toMatch(/# TYPE app_http_errors_total counter/);
+  });
+
+  test('/simular-error no existe si SIMULAR_ERRORES no está activo', async () => {
+    const r = await request(app).get('/simular-error');
+    expect(r.status).toBe(404);
+  });
+
+  test('con SIMULAR_ERRORES activo, un 500 suma al contador de errores', async () => {
+    process.env.SIMULAR_ERRORES = 'true';
+    const appErr = createApp();
+    delete process.env.SIMULAR_ERRORES;
+    const r = await request(appErr).get('/simular-error');
+    expect(r.status).toBe(500);
+    const m = await request(appErr).get('/metrics');
+    expect(m.body.errores).toBe(1);
+    appErr.locals.db.close();
+  });
+
   test('GET /metrics cuenta solicitudes y tareas', async () => {
     await request(app).post('/api/tareas').send({ titulo: 'Medir' });
     const r = await request(app).get('/metrics');

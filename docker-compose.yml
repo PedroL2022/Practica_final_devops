@@ -1,0 +1,25 @@
+# Aplicación + monitoreo. Uso: docker compose up --build
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - SIMULAR_ERRORES=true   # habilita /simular-error para demostrar las alertas
+    volumes:
+      - tareas-data:/app/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  tareas-data:
