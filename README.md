@@ -12,19 +12,9 @@ Proyecto final de **Electiva I: Introducción a DevOps** (ITLA). Es una aplicaci
 
 -**Imagen Docker:** `ghcr.io/pedrol2022/practica_final_devops:latest`
 
-## Tecnologías
+## Evidencias
 
-| Área | Herramienta |
-|---|---|
-| Frontend | HTML, CSS y JavaScript (`public/index.html`) |
-| Backend | Node.js 20 + Express |
-| Base de datos | SQLite (`better-sqlite3`) |
-| Pruebas | Jest + Supertest (unitarias e integración) |
-| Análisis estático | ESLint 9 + `npm audit` |
-| Contenedores | Docker (imagen `node:20-slim`) y Docker Compose |
-| CI/CD | GitHub Actions |
-| Registro de imágenes | GitHub Container Registry (`ghcr.io`) |
-| Monitoreo | Logs JSON + Prometheus con reglas de alerta |
+Las capturas del pipeline, de la imagen publicada, de la aplicación y de las alertas, con la explicación de qué demuestra cada una, están en [`evidencias/`](evidencias/README.md).
 
 # Guía de instalación
 
