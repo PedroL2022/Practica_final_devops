@@ -4,11 +4,10 @@
 
 Proyecto final de **Electiva I: Introducción a DevOps** (ITLA). Es una aplicación web de lista de tareas con un pipeline DevOps completo: control de versiones, integración y entrega continua, contenedores, pruebas automatizadas, análisis estático y monitoreo con alertas. Todo con herramientas gratuitas.
 
-**Integrante:** Pedro Julio Lantigua Martinez 2025-2022
-**Profesor:** Michael Grullón
-**Repositorio:** https://github.com/PedroL2022/Practica_final_devops
-**Frontend estático (GitHub Pages):** https://pedrol2022.github.io/Practica_final_devops/
-**Imagen Docker:** `ghcr.io/pedrol2022/practica_final_devops:latest`
+-**Integrante:** Pedro Julio Lantigua Martinez 2025-2022
+-**Profesor:** Michael Grullón
+-**Frontend estático (GitHub Pages):** https://pedrol2022.github.io/Practica_final_devops/
+-**Imagen Docker:** `ghcr.io/pedrol2022/practica_final_devops:latest`
 
 ## Tecnologías
 
