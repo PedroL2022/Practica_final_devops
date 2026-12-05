@@ -35,6 +35,30 @@ function createApp(dbFile = ':memory:') {
     segundosActivo: Math.round((Date.now() - metricas.inicio) / 1000)
   }));
 
+  // Métricas en formato Prometheus (texto plano) para el monitoreo y las alertas.
+  app.get('/metrics/prometheus', (req, res) => {
+    res.type('text/plain; version=0.0.4').send([
+      '# HELP app_http_requests_total Solicitudes HTTP recibidas.',
+      '# TYPE app_http_requests_total counter',
+      `app_http_requests_total ${metricas.solicitudes}`,
+      '# HELP app_http_errors_total Respuestas con error de servidor (5xx).',
+      '# TYPE app_http_errors_total counter',
+      `app_http_errors_total ${metricas.errores}`,
+      '# HELP app_tareas Tareas guardadas en la base de datos.',
+      '# TYPE app_tareas gauge',
+      `app_tareas ${tareas.contar()}`,
+      '# HELP app_uptime_seconds Segundos desde que inició la aplicación.',
+      '# TYPE app_uptime_seconds gauge',
+      `app_uptime_seconds ${Math.round((Date.now() - metricas.inicio) / 1000)}`,
+      ''
+    ].join('\n'));
+  });
+
+  // Solo para demostrar las alertas: provoca un error 500 a propósito.
+  if (process.env.SIMULAR_ERRORES === 'true') {
+    app.get('/simular-error', () => { throw new Error('Error simulado para probar alertas'); });
+  }
+
   app.get('/api/tareas', (req, res) => res.json(tareas.listar()));
 
   app.post('/api/tareas', (req, res) => {

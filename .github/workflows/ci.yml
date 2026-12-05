@@ -35,6 +35,10 @@ jobs:
         with:
           name: cobertura
           path: coverage/
+      - name: Validar configuración de monitoreo
+        run: |
+          docker compose config -q
+          docker run --rm --entrypoint promtool -v "$PWD/monitoring:/etc/prometheus:ro" prom/prometheus:v2.55.1 check config /etc/prometheus/prometheus.yml
       - name: Construir imagen Docker
         run: docker build -t app-local:${{ github.sha }} .
       - name: Prueba de humo del contenedor

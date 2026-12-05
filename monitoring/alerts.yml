@@ -1,0 +1,20 @@
+# Alertas simples. Se ven en http://localhost:9090/alerts
+groups:
+  - name: app
+    rules:
+      - alert: AppCaida
+        expr: up{job="app"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "La aplicación no responde"
+          description: "Prometheus no puede leer las métricas de la app desde hace más de 15 segundos."
+
+      - alert: ErroresDelServidor
+        expr: increase(app_http_errors_total[1m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "La app devolvió errores 500"
+          description: "Hubo al menos una respuesta 5xx en el último minuto."
