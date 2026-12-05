@@ -1,6 +1,10 @@
 const request = require('supertest');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { createApp } = require('../src/app');
 
+// ---------- Pruebas unitarias / de API (BD en memoria) ----------
 describe('API de tareas', () => {
   let app;
   beforeEach(() => { app = createApp(); });
@@ -22,6 +26,11 @@ describe('API de tareas', () => {
     expect(r.status).toBe(400);
   });
 
+  test('POST /api/tareas con título demasiado largo devuelve 400', async () => {
+    const r = await request(app).post('/api/tareas').send({ titulo: 'x'.repeat(101) });
+    expect(r.status).toBe(400);
+  });
+
   test('PATCH /api/tareas/:id alterna completada', async () => {
     await request(app).post('/api/tareas').send({ titulo: 'Escribir pruebas' });
     const r = await request(app).patch('/api/tareas/1');
@@ -33,10 +42,61 @@ describe('API de tareas', () => {
     expect(r.status).toBe(404);
   });
 
+  test('DELETE /api/tareas/:id elimina la tarea', async () => {
+    await request(app).post('/api/tareas').send({ titulo: 'Borrar' });
+    const del = await request(app).delete('/api/tareas/1');
+    expect(del.status).toBe(204);
+    const lista = await request(app).get('/api/tareas');
+    expect(lista.body).toHaveLength(0);
+  });
+
+  test('DELETE de una tarea inexistente devuelve 404', async () => {
+    const r = await request(app).delete('/api/tareas/99');
+    expect(r.status).toBe(404);
+  });
+
   test('GET /metrics cuenta solicitudes y tareas', async () => {
     await request(app).post('/api/tareas').send({ titulo: 'Medir' });
     const r = await request(app).get('/metrics');
     expect(r.body.tareas).toBe(1);
     expect(r.body.solicitudes).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// ---------- Pruebas de integración (SQLite real en archivo) ----------
+describe('Integración con SQLite en archivo', () => {
+  let dir, file, apps;
+  const nuevaApp = () => { const a = createApp(file); apps.push(a); return a; };
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tareas-'));
+    file = path.join(dir, 'test.db');
+    apps = [];
+  });
+  afterEach(() => {
+    // En Windows el archivo no se puede borrar mientras la BD siga abierta.
+    apps.forEach(a => a.locals.db.close());
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
+
+  test('los datos persisten al reiniciar la aplicación', async () => {
+    const app1 = nuevaApp();
+    await request(app1).post('/api/tareas').send({ titulo: 'Persistente' });
+
+    const app2 = nuevaApp(); // "reinicio": nueva instancia, misma BD
+    const r = await request(app2).get('/api/tareas');
+    expect(r.body).toHaveLength(1);
+    expect(r.body[0].titulo).toBe('Persistente');
+  });
+
+  test('flujo completo: crear, completar, listar y borrar', async () => {
+    const app = nuevaApp();
+    await request(app).post('/api/tareas').send({ titulo: 'Flujo' });
+    await request(app).patch('/api/tareas/1');
+    let lista = await request(app).get('/api/tareas');
+    expect(lista.body[0]).toMatchObject({ titulo: 'Flujo', completada: true });
+    await request(app).delete('/api/tareas/1');
+    lista = await request(app).get('/api/tareas');
+    expect(lista.body).toEqual([]);
   });
 });
