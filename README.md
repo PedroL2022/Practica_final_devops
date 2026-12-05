@@ -10,14 +10,6 @@ Proyecto final de **Electiva I: Introducción a DevOps** (ITLA). Es una aplicaci
 **Frontend estático (GitHub Pages):** https://pedrol2022.github.io/Practica_final_devops/
 **Imagen Docker:** `ghcr.io/pedrol2022/practica_final_devops:latest`
 
-## Documentación
-
-| Documento | Contenido |
-|---|---|
-| [Guía de instalación](docs/guia-instalacion.md) | Cómo ejecutar la app en local, con Docker y con monitoreo |
-| [Documentación del pipeline](docs/pipeline.md) | Cada etapa del CI/CD, sus permisos y cómo leer los resultados |
-| [Manual de operaciones](docs/manual-operaciones.md) | Despliegue, monitoreo, alertas, respaldo, reversión y solución de problemas |
-
 ## Tecnologías
 
 | Área | Herramienta |
